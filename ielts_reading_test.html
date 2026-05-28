@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IELTS Academic Reading Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300;1,8..60,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #d8d3c8;
+    --text: #1a1714;
+    --text-muted: #6b6560;
+    --accent: #2c5f8a;
+    --accent-light: #e8f0f8;
+    --correct: #2d6a4f;
+    --correct-bg: #d8f3dc;
+    --wrong: #9b2226;
+    --wrong-bg: #ffe4e4;
+    --unanswered: #7c6f00;
+    --unanswered-bg: #fef9c3;
+    --timer-normal: #2c5f8a;
+    --timer-warning: #b5451b;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--accent);
+    color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    height: 52px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  #topbar .brand { font-family: 'Source Serif 4', serif; font-size: 18px; font-weight: 600; letter-spacing: 0.02em; }
+  #topbar .meta { font-size: 13px; opacity: 0.8; }
+  #timer {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px; font-weight: 600;
+    background: rgba(255,255,255,0.15);
+    padding: 4px 16px; border-radius: 6px;
+    letter-spacing: 0.05em;
+    transition: background 0.3s, color 0.3s;
+  }
+  #timer.warning { background: #c62a2a; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+  /* ── MAIN LAYOUT ── */
+  #app { margin-top: 52px; display: flex; height: calc(100vh - 52px); }
+
+  /* ── LEFT NAV ── */
+  #leftnav {
+    width: 220px; flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+  .nav-section { padding: 0 12px 16px; }
+  .nav-section-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 8px; padding: 0 4px;
+  }
+  .nav-passage-btn {
+    width: 100%; text-align: left;
+    background: none; border: none; cursor: pointer;
+    padding: 7px 10px; border-radius: 6px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--text); transition: background 0.15s;
+    display: block; margin-bottom: 2px;
+  }
+  .nav-passage-btn:hover { background: var(--surface2); }
+  .nav-passage-btn.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+
+  .q-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    padding: 0 4px;
+  }
+  .q-dot {
+    aspect-ratio: 1; border-radius: 5px;
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: 11px; font-weight: 500; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .q-dot:hover { border-color: var(--accent); color: var(--accent); }
+  .q-dot.answered { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .q-dot.current { box-shadow: 0 0 0 2px var(--accent); }
+
+  /* ── CONTENT AREA ── */
+  #content { flex: 1; display: flex; overflow: hidden; }
+
+  .pane {
+    flex: 1; overflow-y: auto; padding: 28px 32px;
+  }
+  .pane-divider {
+    width: 1px; background: var(--border); flex-shrink: 0;
+    position: relative; cursor: col-resize;
+  }
+  .pane-divider::after {
+    content: '⋮'; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    color: var(--border); font-size: 20px; pointer-events: none;
+  }
+
+  /* ── PASSAGE TEXT ── */
+  #passage-pane { background: var(--surface); }
+  .passage-header {
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 24px; padding-bottom: 12px;
+  }
+  .passage-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 4px;
+  }
+  .passage-title {
+    font-family: 'Source Serif 4', serif;
+    font-size: 22px; font-weight: 600; line-height: 1.3;
+    color: var(--text);
+  }
+  .passage-body {
+    font-family: 'Source Serif 4', serif;
+    font-size: 15px; line-height: 1.8; color: #2a2520;
+  }
+  .passage-body p { margin-bottom: 14px; }
+  .passage-body .para-label {
+    font-weight: 700; font-style: normal;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--accent); margin-right: 6px;
+  }
+  .passage-body .section-title {
+    font-size: 16px; font-weight: 600;
+    color: var(--text); margin: 18px 0 10px;
+  }
+  .passage-body .section-subtitle {
+    font-size: 14px; font-style: italic; color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+  .highlight { background: #fff3cd; border-radius: 2px; }
+
+  /* ── QUESTIONS PANE ── */
+  #questions-pane { background: var(--bg); }
+
+  .q-section {
+    background: var(--surface); border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 24px; overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .q-section-header {
+    background: var(--accent); color: #fff;
+    padding: 12px 20px;
+    font-size: 13px; font-weight: 500;
+  }
+  .q-section-header strong { font-size: 15px; font-weight: 600; display: block; margin-bottom: 2px; }
+  .q-section-body { padding: 20px; }
+
+  .q-instruction {
+    font-size: 13px; color: var(--text-muted);
+    background: var(--surface2); border-radius: 6px;
+    padding: 10px 14px; margin-bottom: 16px;
+    border-left: 3px solid var(--accent);
+    font-style: italic;
+  }
+
+  /* classification table */
+  .classify-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13px; }
+  .classify-table th { background: var(--surface2); padding: 8px 12px; text-align: left; border: 1px solid var(--border); font-weight: 600; font-size: 12px; }
+  .classify-table td { padding: 8px 12px; border: 1px solid var(--border); }
+
+  /* single question row */
+  .question-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .question-item:last-child { border-bottom: none; }
+  .q-num {
+    min-width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent-light); color: var(--accent);
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .q-body { flex: 1; }
+  .q-text { font-size: 14px; margin-bottom: 8px; }
+  .q-text em { font-style: italic; color: var(--text-muted); }
+
+  /* MCQ options */
+  .options { display: flex; flex-direction: column; gap: 6px; }
+  .option-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 12px; border-radius: 6px;
+    border: 1px solid var(--border); cursor: pointer;
+    font-size: 13px; transition: all 0.15s;
+    background: var(--surface);
+  }
+  .option-label:hover { border-color: var(--accent); background: var(--accent-light); }
+  .option-label input { margin-top: 1px; accent-color: var(--accent); }
+  .option-letter { font-weight: 600; color: var(--accent); min-width: 16px; }
+
+  /* select dropdown */
+  .ans-select {
+    border: 1.5px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--text);
+    cursor: pointer; transition: border-color 0.15s;
+    min-width: 120px;
+  }
+  .ans-select:focus { outline: none; border-color: var(--accent); }
+
+  /* text input */
+  .ans-input {
+    border: 1.5px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--text);
+    transition: border-color 0.15s; width: 200px;
+  }
+  .ans-input:focus { outline: none; border-color: var(--accent); }
+
+  /* flow chart */
+  .flowchart {
+    background: var(--surface2); border-radius: 8px; padding: 16px;
+    margin-bottom: 12px; border: 1px solid var(--border);
+  }
+  .flowchart-title { font-weight: 600; font-size: 14px; margin-bottom: 12px; color: var(--accent); }
+  .flow-step {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px 14px; margin-bottom: 8px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .flow-arrow { text-align: center; color: var(--text-muted); font-size: 18px; margin: 2px 0; }
+  .inline-blank {
+    display: inline-block;
+    border-bottom: 2px solid var(--accent);
+    min-width: 120px; padding: 0 4px;
+    vertical-align: middle;
+  }
+
+  /* summary completion */
+  .summary-box {
+    background: var(--surface2); border-radius: 8px; padding: 16px;
+    margin-bottom: 12px; border: 1px solid var(--border);
+    font-size: 14px; line-height: 2.2;
+  }
+
+  /* researcher matching */
+  .researcher-list {
+    background: var(--surface2); border-radius: 6px; padding: 12px 16px;
+    margin-bottom: 12px; border: 1px solid var(--border);
+  }
+  .researcher-list li { font-size: 13px; padding: 2px 0; }
+  .researcher-list .r-key { font-weight: 700; color: var(--accent); margin-right: 6px; }
+
+  /* heading list */
+  .heading-list {
+    background: var(--surface2); border-radius: 6px; padding: 12px 16px;
+    margin-bottom: 12px; border: 1px solid var(--border);
+  }
+  .heading-list li { font-size: 13px; padding: 3px 0; }
+  .heading-list .h-num { font-weight: 700; color: var(--accent); margin-right: 8px; }
+
+  /* yes/no/notgiven / true/false */
+  .tfng-options { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tfng-btn {
+    padding: 5px 14px; border-radius: 20px;
+    border: 1.5px solid var(--border); background: var(--surface);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+  }
+  .tfng-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tfng-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ── SUBMIT / RESULTS ── */
+  #submit-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
+    z-index: 99; box-shadow: 0 -2px 8px rgba(0,0,0,0.07);
+  }
+  .submit-info { font-size: 13px; color: var(--text-muted); }
+  #answered-count { font-weight: 700; color: var(--accent); }
+  #submit-btn {
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 8px;
+    padding: 10px 28px; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: background 0.15s, transform 0.1s;
+  }
+  #submit-btn:hover { background: #1e4a70; transform: translateY(-1px); }
+
+  /* ── RESULTS OVERLAY ── */
+  #results-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(10,10,10,0.55); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  #results-overlay.show { display: flex; }
+  #results-card {
+    background: var(--surface); border-radius: 16px;
+    width: min(640px, 95vw); max-height: 90vh; overflow-y: auto;
+    padding: 36px 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from{transform:translateY(30px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .results-title {
+    font-family: 'Source Serif 4', serif;
+    font-size: 26px; font-weight: 600; margin-bottom: 6px;
+  }
+  .results-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 28px; }
+  .score-row {
+    display: flex; gap: 16px; margin-bottom: 28px;
+  }
+  .score-card {
+    flex: 1; background: var(--surface2); border-radius: 10px;
+    padding: 16px; text-align: center; border: 1px solid var(--border);
+  }
+  .score-card .s-num { font-size: 32px; font-weight: 700; line-height: 1; }
+  .score-card .s-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .score-card.correct .s-num { color: var(--correct); }
+  .score-card.wrong .s-num { color: var(--wrong); }
+  .score-card.total .s-num { color: var(--accent); }
+  .score-card.band .s-num { color: #7c4dff; }
+
+  .result-section { margin-bottom: 20px; }
+  .result-section-title {
+    font-weight: 600; font-size: 14px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 10px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 13px;
+  }
+  .result-item:last-child { border-bottom: none; }
+  .ri-num { font-weight: 700; min-width: 28px; color: var(--text-muted); }
+  .ri-your { flex: 1; }
+  .ri-correct { flex: 1; font-weight: 600; }
+  .ri-icon { font-size: 16px; min-width: 20px; }
+  .tag-correct { color: var(--correct); }
+  .tag-wrong { color: var(--wrong); }
+  .tag-empty { color: var(--unanswered); }
+
+  #close-results-btn {
+    margin-top: 24px; width: 100%;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 8px; padding: 12px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* after submit: highlight answers */
+  .submitted .ans-input.correct, .submitted .ans-select.correct { border-color: var(--correct); background: var(--correct-bg); }
+  .submitted .ans-input.wrong, .submitted .ans-select.wrong { border-color: var(--wrong); background: var(--wrong-bg); }
+  .submitted .tfng-btn.selected.correct { background: var(--correct); border-color: var(--correct); }
+  .submitted .tfng-btn.selected.wrong { background: var(--wrong); border-color: var(--wrong); }
+  .submitted .option-label.correct-choice { border-color: var(--correct); background: var(--correct-bg); }
+  .submitted .option-label.wrong-choice { border-color: var(--wrong); background: var(--wrong-bg); }
+  .correct-ans-note {
+    font-size: 12px; color: var(--correct); margin-top: 4px;
+    font-weight: 500; display: none;
+  }
+  .submitted .correct-ans-note { display: block; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── PASSAGE TABS (mobile-friendly) ── */
+  @media (max-width: 900px) {
+    #leftnav { width: 180px; }
+    .pane { padding: 16px 18px; }
+  }
+  @media (max-width: 640px) {
+    #leftnav { display: none; }
+    #content { flex-direction: column; }
+    #passage-pane { height: 40vh; }
+    .pane-divider { width: 100%; height: 6px; cursor: row-resize; }
+    .pane-divider::after { content: '···'; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="brand">IELTS Academic Reading</div>
+  <div class="meta">3 Passages · 40 Questions</div>
+  <div id="timer">60:00</div>
+</div>
+
+<!-- LEFT NAV -->
+<div id="app">
+<div id="leftnav">
+  <div class="nav-section">
+    <div class="nav-section-title">Passages</div>
+    <button class="nav-passage-btn active" onclick="switchPassage(0)">Passage 1 · Ambergris</button>
+    <button class="nav-passage-btn" onclick="switchPassage(1)">Passage 2 · City Life</button>
+    <button class="nav-passage-btn" onclick="switchPassage(2)">Passage 3 · Yawning</button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Questions 1–13</div>
+    <div class="q-grid" id="grid-p1"></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Questions 14–26</div>
+    <div class="q-grid" id="grid-p2"></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Questions 27–40</div>
+    <div class="q-grid" id="grid-p3"></div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div id="content">
+  <!-- PASSAGE PANE -->
+  <div class="pane" id="passage-pane">
+    <!-- Passage content injected by JS -->
+  </div>
+  <div class="pane-divider"></div>
+  <!-- QUESTIONS PANE -->
+  <div class="pane" id="questions-pane">
+    <!-- Questions injected by JS -->
+  </div>
+</div>
+</div>
+
+<!-- SUBMIT BAR -->
+<div id="submit-bar">
+  <div class="submit-info">Answered: <span id="answered-count">0</span> / 40</div>
+  <button id="submit-btn" onclick="submitTest()">Submit Test</button>
+</div>
+
+<!-- RESULTS OVERLAY -->
+<div id="results-overlay">
+  <div id="results-card">
+    <div class="results-title">Test Complete</div>
+    <div class="results-subtitle" id="results-subtitle"></div>
+    <div class="score-row">
+      <div class="score-card correct"><div class="s-num" id="r-correct">—</div><div class="s-label">Correct</div></div>
+      <div class="score-card wrong"><div class="s-num" id="r-wrong">—</div><div class="s-label">Incorrect</div></div>
+      <div class="score-card total"><div class="s-num" id="r-total">40</div><div class="s-label">Total</div></div>
+      <div class="score-card band"><div class="s-num" id="r-band">—</div><div class="s-label">Band Score</div></div>
+    </div>
+    <div id="results-breakdown"></div>
+    <button id="close-results-btn" onclick="closeResults()">Review My Answers</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════
+
+const PASSAGES = [
+  {
+    label: 'Reading Passage 1',
+    title: 'Ambergris',
+    body: `<p class="section-subtitle">What is it and where does it come from?</p>
+<p>In the ancient world, the waxy grey substance we now refer to as ambergris was highly prized for its medicinal properties, and was widely used as a spice, which was believed to be an aphrodisiac when added to food or wine. Ambergris itself is pleasantly aromatic, especially when warmed, and it was also highly valued as a fixing agent in the making of perfume, since it enabled a scent to retain its fragrance for much longer than might otherwise have been possible. Most ambergris was found in the form of lumps floating on the surface of the sea, or washed up on the shores of tropical and temperate oceans. At one time, ambergris was worth its weight in gold, but there was much confusion about its origins.</p>
+<p>Ambergris was known to the Arabs as 'ambar' and was originally called amber in the West in the Middle Ages. This eventually led to further confusion in the popular mind between ambergris and true amber, the mineral known to mineralogists as succinite, which is actually fossilised tree resin, and generally yellow in colour. Both substances were rare and costly, and both were associated with the sea, largely because for Europeans the most common source of amber was the shores of the Baltic. In Chapter 92 of <em>Moby Dick</em>, the American writer Herman Melville pours scorn on those who believed the two substances to be the same: 'Though the word ambergris is but the French compound for grey amber, yet the two substances are quite distinct. For amber, though at times found on the sea-coast, is also dug up in some far-inland soils, whereas ambergris is never found except upon the sea. Besides, amber is a hard, transparent, brittle, odourless substance, used for mouth-pieces to pipes, for beads and ornaments; but ambergris is soft, waxy, and so highly fragrant that it is largely used in perfumery.'</p>
+<p><em>Moby Dick</em> was published in 1851, by which time the mystery of the origins of ambergris had been resolved by the scientific community. In 1783, the botanist Joseph Banks, who had accompanied Captain James Cook on his voyages of discovery in the Pacific, presented a paper to the Royal Society of London by the German physician Dr Franz Xavier Schwediawer in which it was conclusively proved that ambergris came from sperm whales. In this, he was confirming an observation made in the 13th century by the great Venetian traveller Marco Polo who, while on the island of Socotra in the Indian Ocean, had witnessed a sperm whale vomiting up ambergris. But whereas Marco Polo imagined that the whale had swallowed the lump in the depths of the sea, Schwediawer showed that the origin of the material was inside the whale itself.</p>
+<p>The sperm whale is the largest of the odontocetes, or toothed whales. Males can grow up to 20 metres in length. Melville described the sperm whale as 'the king of whales', and his novel <em>Moby Dick</em> is based on the pursuit of one such creature. Sperm whales are renowned for their ability to dive to great depths, possibly as far as 3,000 metres below the surface, and for remaining underwater for periods of two hours or more in pursuit of their favourite prey, the giant squid.</p>
+<p>It is from the problems the whales have in digesting the beaks of such creatures that ambergris has its origins. The beak is sharp and irritates the whale's lower intestine, which responds by producing a black, foul-smelling liquid. It is not clear to scientists whether this secretion should be considered a normal response by the whale's digestive system or a pathological one, but from time to time large quantities of the liquid are vomited up by the whale. Once outside the whale's body and exposed to air, the substance hardens, acquiring the waxy, greyish and pleasantly aromatic characteristics of ambergris. Often the beaks of squid are still found embedded in lumps of ambergris, some of which can weigh several hundred kilograms. Melville took some delight in contrasting the origins of ambergris with the high value placed upon it by refined society: 'Who would think, then, that such fine ladies and gentlemen should regale themselves with an essence found in the inglorious bowels of a sick whale!'</p>
+<p>Sperm whales were ruthlessly pursued by commercial whalers in the 19th and 20th centuries. In 1963–64 alone, almost 30,000 individuals were killed, and only the imposition of a ban on the hunting of sperm whales in 1984 saved the species from extinction. Ambergris was by far the most valuable product to be extracted during the processing of the whales' carcasses, and over 90 per cent of the annual worldwide total was acquired in this way, as a by-product of commercial whaling. However, even before the ban on hunting sperm whales was imposed, the 1972 Marine Mammal Protection Act had prohibited trade in ambergris. Just as petroleum and plastic products were replacing other natural products of whaling, so ambergris was supplanted in the making of perfume by other materials, some natural and some synthetic in origin. Nevertheless, it is possible that, as sperm-whale populations recover to their former numbers in the wild, so the sight of lumps of ambergris washed ashore along the tide-line will once again become a familiar one to beachcombers the world over.</p>`
+  },
+  {
+    label: 'Reading Passage 2',
+    title: 'Surviving city life',
+    body: `<p>Although the colonisation of Australia profoundly affected the continent's natural environment, many plants and animals have actually flourished since European settlement. Some even thrive in the concrete jungle of Australia's biggest city, Sydney.</p>
+<p><span class="para-label">A</span> Ecologists often prefer to study plants and animals in exotic locations, but a growing number have turned their attention to the complex interactions of the wildlife that inhabits concrete jungles. Inner-city Sydney is the laboratory of choice for a number of ecologists, and their research is timely. More than half the world's human population resides in cities, and urban development continues to increase all over the world. By 2030, the United Nations projects five billion people will live in cities. Associate Professor Dieter Hochuli, a biologist at the University of Sydney, believes that 'we need to understand how cities are changing the ecology of the systems they are built on, and how plants and animals are adapting to them'.</p>
+<p><span class="para-label">B</span> If any species has learnt to thrive in an urban environment, it's the native white ibis. A strange long-legged bird with a bow-shaped beak, it is known as the 'garbage turkey'. The bird's reputation for digging through inner-city bins and scavenging street garbage has not endeared it to the public. The white ibis began its move to the city in the 1970s, when large parts of its natural habitat of inland wetlands became degraded due to years of low rainfall. 'The species is a wetland forager,' wildlife officer John Martin from Sydney's Royal Botanic Gardens says. 'Now it happily forages in city parks and landfill.' During the peak of its spring breeding season, there are more than 9,000 of these birds in Sydney.</p>
+<p><span class="para-label">C</span> Specimens at Sydney's Australian Museum show that the city's overall bird life has changed dramatically over the two centuries since colonisation. Prior to urban development, Sydney's native bushland was populated by large numbers of small insect-eating birds, such as the superb fairy-wren and the eastern yellow robin. Today, homeowners prefer to landscape their backyards with tall trees and manicured lawns—an environment that provides little protection for small birds. But one bird's trash is another's treasure. Gardens filled with flowering plants and fruit trees favour omnivorous birds such as currawongs, bowerbirds and the city's most despised resident – the noisy miner. 'They're a real winner in cities,' Australian Museum ornithologist Richard Major says. 'The predominant driver in the decline of small birds is that we've made a suitable environment for native noisy miners.'</p>
+<p><span class="para-label">D</span> Many invertebrates, such as the golden orb-weaver spider and the blue triangle butterfly, also relish living in the city. The golden orb spiders in Sydney are fatter and fitter than species found elsewhere, and Professor Hochuli and his team are trying to understand why. 'We're trying to determine whether it's more food or the urban heat – as it's up to four degrees warmer in the city.' Hochuli has also found some varieties of ant more at home in the city. 'The green ant, known for its painful bite, will build a nest where there is space and food, regardless of whether it's a backyard or a sports oval.' 'It's remarkable how many things persist in city environments,' he says. The decline in birds that eat small invertebrates means these populations grow unchecked, allowing them to chew their way through the foliage of the city's trees.</p>
+<p><span class="para-label">E</span> While some species can survive in relatively small areas, mammals have been confined to patches of bushland scattered around Sydney and its nearby national parks. However, the rabbit-sized, long-nosed bandicoot has discovered the advantages of venturing out to grassy suburban backyards and gardens. 'They forage for invertebrates in the grass and like the surrounding habitat to nest and escape from predators,' Catherine Price, a research associate at the University of Sydney, says. Dr Price is trying to understand what encourages the little mammal into urban environments. 'We don't know if it's an overflow from the park, or if they've got particular survival traits that allow them to evade dogs and cats, and use the urban habitat that benefits them,' she says.</p>
+<p><span class="para-label">F</span> It's not just native wildlife that has sought comfort in city living. Non-native species such as black rodents, cockroaches and foxes have developed survival strategies too. But weeds are the pest that has gained the most advantage. 'In residential Sydney there would not be a single area of remnant bushland not infested by introduced plant life,' Michelle Leishman, a Macquarie University plant biologist, says. Over 20 years, Leishman and her colleagues have shown how Sydney's huge stretches of impermeable concrete, together with the storm-water system, have helped weeds infiltrate the few remaining pockets of bushland. As rain washes over backyards and roadways, it collects chemicals which enter the storm-water system, where they are piped to the edges of bushland. The nutrient-rich water seeps into the earth, favouring the many exotic species that 'live fast and die young,' Leishman says. Indigenous plants prefer low-fertility soil and struggle to cope with one that is more fertile.</p>`
+  },
+  {
+    label: 'Reading Passage 3',
+    title: 'Yawning',
+    body: `<p class="section-subtitle">how and why we yawn still presents problems for researchers in an area which has only recently been opened up to study.</p>
+<p>When Robert R. Provine began studying yawning in the 1960s, it was difficult for him to convince research students of the merits of 'yawning science'. Although it may appear quirky to some, Provine's decision to study yawning was a logical extension of his research in developmental neuroscience.</p>
+<p>The verb <em>to yawn</em> is derived from the Old English <em>ganien</em> or <em>ginian</em>, meaning to gape or open wide. But in addition to gaping jaws, yawning has significant features that are easy to observe and analyse. Provine 'collected' yawns to study by using a variation of the contagion response. He asked people to "think about yawning" and, once they began to yawn, to depress a button that would record from the start of the yawn to the exhalation at its end.</p>
+<p>Provine's early discoveries can be summarized as follows: the yawn is highly stereotyped but not invariant in its duration and form. It is an excellent example of the instinctive fixed-action pattern of classical animal-behaviour study, or ethology. It is not a reflex (short-duration, rapid, proportional response to a simple stimulus), but, once started, a yawn progresses with the inevitability of a sneeze. The standard yawn runs its course over about six seconds on average, but its duration can range from about three seconds to much longer than the average. There are no half-yawns: this is an example of the typical intensity of fixed-action patterns and a reason why you cannot stifle yawns. Just like a cough, yawns can come in bouts with a highly variable inter-yawn interval, which is generally about 68 seconds but rarely more than 70. There is no relation between yawn frequency and duration: producers of short or long yawns do not compensate by yawning more or less often. Furthermore, Provine's hypotheses about the form and function of yawning can be tested by three informative yawn variants which can be used to look at the roles of the nose, the mouth and the jaws.</p>
+<p><span class="section-title">i &nbsp; The closed-nose yawn</span><br>Subjects are asked to pinch their nose closed when they feel themselves start to yawn. Most subjects report being able to perform perfectly normal closed-nose yawns. This indicates that the inhalation at the onset of a yawn, and the exhalation at its end, need not involve the nostrils — the mouth provides a sufficient airway.</p>
+<p><span class="section-title">ii &nbsp; The clenched-teeth yawn</span><br>Subjects are asked to clench their teeth when they feel themselves start to yawn but allow themselves to inhale normally through their open lips and clenched teeth. This variant gives one the sensation of being stuck mid-yawn. This shows that gaping of the jaws is an essential component of the fixed-action pattern of the yawn, and unless it is accomplished, the programme will not run to completion. The yawn is also shown to be more than a deep breath, because, unlike normal breathing, inhalation and exhalation cannot be performed so well through the clenched teeth as through the nose.</p>
+<p><span class="section-title">iii &nbsp; The nose yawn</span><br>This variant tests the adequacy of the nasal airway to sustain a yawn. Unlike normal breathing, which can be performed equally well through mouth or nose, yawning is impossible via nasal inhalation alone. As with the clenched-teeth yawn, the nose yawn provides the unfulfilling sensation of being stuck in mid-yawn. Exhalation, on the other hand, can be accomplished equally well through nose or mouth. Through this methodology Provine demonstrated that inhalation through the oral airway and the gaping of jaws are necessary for normal yawns. The motor programme for yawning will not run to completion without feedback that these parts of the programme have been accomplished.</p>
+<p>But yawning is a powerful, generalised movement that involves much more than airway manoeuvres and jaw-gaping. When yawning you also stretch your facial muscles, tilt your head back, narrow or close your eyes, produce tears, salivate, open the Eustachian tubes of your middle ear and perform many other, yet unspecified, cardiovascular and respiratory acts. Perhaps the yawn shares components with other behaviour. For example, is the yawn a kind of 'slow sneeze', or is the sneeze a 'fast yawn'? Both share common respiratory and other features including jaw gaping, eye closing and head tilting.</p>
+<p>Yawning and stretching share properties and may be performed together as parts of a global motor complex. Studies by J. I. P. de Vries et al. in the early 1980s, charting movement in the developing foetus using ultrasound, observed a link between yawning and stretching. The most extraordinary demonstration of the yawn-stretch linkage occurs in many people paralysed on one side of their body because of brain damage caused by a stroke: the prominent British neurologist Sir Francis Walshe noted in 1923 that when these people yawn, they are startled and mystified to observe that their otherwise paralysed arm rises and flexes automatically in what neurologists term an 'associated response'. Yawning apparently activates undamaged, unconsciously controlled connections between the brain and the motor system, causing the paralysed limb to move. It is not known whether the associated response is a positive prognosis for recovery, nor whether yawning is therapeutic for prevention of muscular deterioration.</p>
+<p>Provine speculated that, in general, yawning may have many functions, and selecting a single function from the available options may be an unrealistic goal. Yawning appears to be associated with a change of behavioural state, switching from one activity to another. Yawning is also a reminder that ancient and unconscious behaviour linking us to the animal world lurks beneath the veneer of culture, rationality and language.</p>`
+  }
+];
+
+// ── ANSWER KEY ──
+const ANSWERS = {
+  // P1: Classification (Q1-6)
+  1:'C', 2:'A', 3:'D', 4:'A', 5:'C', 6:'B',
+  // P1: Flow chart (Q7-9)
+  7:'beaks', 8:'vomited up', 9:'hardens',
+  // P1: T/F/NG (Q10-13)
+  10:'TRUE', 11:'NOT GIVEN', 12:'FALSE', 13:'NOT GIVEN',
+  // P2: Matching headings (Q14-19)
+  14:'vi', 15:'iv', 16:'vii', 17:'iii', 18:'i', 19:'ii',
+  // P2: Researcher match (Q20-23)
+  20:'D', 21:'A', 22:'C', 23:'A',
+  // P2: Summary (Q24-26)
+  24:'cockroaches', 25:'concrete', 26:'chemicals',
+  // P3: Summary word bank (Q27-32)
+  27:'K', 28:'H', 29:'D', 30:'J', 31:'E', 32:'B',
+  // P3: MCQ (Q33-37)
+  33:'B', 34:'C', 35:'D', 36:'C', 37:'B',
+  // P3: Y/N/NG (Q38-40)
+  38:'YES', 39:'NOT GIVEN', 40:'YES'
+};
+
+// ── QUESTION CONFIGS ──
+// type: classify | tfng | ynng | flowchart | text | select | mcq | heading | researcher | summary
+const Q_SECTIONS = [
+  // ─ PASSAGE 1 ─
+  {
+    passage: 0, qs:[1,2,3,4,5,6],
+    type:'classify',
+    title:'Questions 1–6',
+    desc:'Classify the following statements as referring to:',
+    options:['A – ambergris only','B – amber only','C – both ambergris and amber','D – neither ambergris nor amber'],
+    items:[
+      {q:1, text:'very expensive'},
+      {q:2, text:'a food flavouring'},
+      {q:3, text:'used as currency'},
+      {q:4, text:'sweet-smelling'},
+      {q:5, text:'referred to by Herman Melville'},
+      {q:6, text:'can be seen through'},
+    ]
+  },
+  {
+    passage: 0, qs:[7,8,9],
+    type:'flowchart',
+    title:'Questions 7–9',
+    desc:'Complete the flow chart. Choose NO MORE THAN TWO WORDS from the passage for each answer.',
+    steps:[
+      {text:'Ambergris is formed in whales because of problems digesting the', blank:7, after:'of giant squid.'},
+      {text:'Black liquid is produced and is', blank:8, after:'from time to time.'},
+      {text:'The liquid', blank:9, after:'on contact with the air.'}
+    ]
+  },
+  {
+    passage: 0, qs:[10,11,12,13],
+    type:'tfng',
+    title:'Questions 10–13',
+    desc:'Do the following statements agree with the information? Write TRUE / FALSE / NOT GIVEN.',
+    items:[
+      {q:10, text:'In the 20th century, most of the world\'s ambergris came from processing dead whales.'},
+      {q:11, text:'The value of ambergris has increased recently.'},
+      {q:12, text:'Ambergris remains an important ingredient in perfume.'},
+      {q:13, text:'New uses have recently been found for ambergris.'},
+    ]
+  },
+  // ─ PASSAGE 2 ─
+  {
+    passage: 1, qs:[14,15,16,17,18,19],
+    type:'heading',
+    title:'Questions 14–19',
+    desc:'Choose the correct heading for each paragraph from the list of headings below.',
+    headings:[
+      {n:'i', text:'The behaviour of a small animal expanding its territory'},
+      {n:'ii', text:'The urban environment encouraging the spread of imported flora and fauna'},
+      {n:'iii', text:'Insects that thrive in urban areas'},
+      {n:'iv', text:'A creature which likes rubbish'},
+      {n:'v', text:'Creatures which change their shape and colour'},
+      {n:'vi', text:'Why natural scientists are interested in studying urban areas'},
+      {n:'vii', text:'Changes in the urban built environments encourage particular species'},
+    ],
+    items:[
+      {q:14, text:'Paragraph A'},
+      {q:15, text:'Paragraph B'},
+      {q:16, text:'Paragraph C'},
+      {q:17, text:'Paragraph D'},
+      {q:18, text:'Paragraph E'},
+      {q:19, text:'Paragraph F'},
+    ]
+  },
+  {
+    passage: 1, qs:[20,21,22,23],
+    type:'researcher',
+    title:'Questions 20–23',
+    desc:'Match each statement with the correct researcher. You may use any letter more than once.',
+    researchers:[
+      {k:'A', name:'Dieter Hochuli'},
+      {k:'B', name:'John Martin'},
+      {k:'C', name:'Richard Major'},
+      {k:'D', name:'Catherine Price'},
+    ],
+    items:[
+      {q:20, text:'It is not clear why one small animal is moving from its natural environment.'},
+      {q:21, text:'Hot weather might positively affect the health of a species.'},
+      {q:22, text:'Sydney\'s residential gardens suit some species better than others.'},
+      {q:23, text:'Research into the natural world\'s responses to urban settings is vital.'},
+    ]
+  },
+  {
+    passage: 1, qs:[24,25,26],
+    type:'summary',
+    title:'Questions 24–26',
+    desc:'Complete the summary. Choose ONE WORD ONLY from the passage for each answer.',
+    chunks:[
+      {text:"It's not only native plants and animals that are adapting to city life; non-native plants and animals are also adapting. Examples of successful 'city dwellers' include small, non-native rats and non-native insects such as "},
+      {blank:24},
+      {text:". However, what causes most problems in the city is weeds. Michelle Leishman, a scientist from Macquarie University, has proven that Sydney's large areas of "},
+      {blank:25},
+      {text:" and its drainage network favour the growth of weeds. Water gathers "},
+      {blank:26},
+      {text:" as it passes from gardens and streets into the city drainage network. This, in turn, creates very good soil for several varieties of rapidly growing non-native plants."}
+    ]
+  },
+  // ─ PASSAGE 3 ─
+  {
+    passage: 2, qs:[27,28,29,30,31,32],
+    type:'wordbank',
+    title:'Questions 27–32',
+    desc:'Complete the summary using the list of words and phrases A–K.',
+    wordbank:[
+      {k:'A', text:'form and function'},{k:'B', text:'long yawns'},{k:'C', text:'3 seconds'},
+      {k:'D', text:'fixed-action pattern'},{k:'E', text:'68 seconds'},{k:'F', text:'short yawns'},
+      {k:'G', text:'reflex'},{k:'H', text:'sneeze'},{k:'I', text:'short duration'},
+      {k:'J', text:'6 seconds'},{k:'K', text:'half-yawns'}
+    ],
+    chunks:[
+      {text:'Through his observations of yawns, Provine was able to confirm that '},
+      {blank:27},
+      {text:' do not exist. Just like a '},
+      {blank:28},
+      {text:', yawns cannot be interrupted after they have begun. This is because yawns occur as a '},
+      {blank:29},
+      {text:' rather than a stimulus–response, as was previously thought. In measuring the time taken to yawn, Provine found that a typical yawn lasts about '},
+      {blank:30},
+      {text:'. He also found that it is common for people to yawn a number of times in quick succession, with the yawns usually being around '},
+      {blank:31},
+      {text:' apart. When studying whether length and rate were connected, Provine concluded that people who yawn less do not necessarily produce '},
+      {blank:32},
+      {text:' to make up for this.'}
+    ]
+  },
+  {
+    passage: 2, qs:[33,34,35,36,37],
+    type:'mcq',
+    title:'Questions 33–37',
+    desc:'Choose the correct letter, A, B, C or D.',
+    items:[
+      {q:33, text:'What did Provine conclude from his closed-nose yawn experiment?', options:[
+        {k:'A', text:'Ending a yawn requires use of the nostrils'},
+        {k:'B', text:'You can yawn without breathing through your nose'},
+        {k:'C', text:'Breathing through the nose produces a silent yawn'},
+        {k:'D', text:'The role of the nose in yawning needs further investigation'},
+      ]},
+      {q:34, text:"Provine's clenched-teeth yawn experiment shows that", options:[
+        {k:'A', text:'yawning is unconnected with fatigue'},
+        {k:'B', text:'a yawn is the equivalent of a deep intake of breath'},
+        {k:'C', text:'you have to be able to open your mouth wide to yawn'},
+        {k:'D', text:'breathing with the teeth together is as efficient as through the nose'},
+      ]},
+      {q:35, text:'The nose-yawn experiment was used to test whether yawning', options:[
+        {k:'A', text:'can be stopped after it has started'},
+        {k:'B', text:'is the result of motor programming'},
+        {k:'C', text:'involves both inhalation and exhalation'},
+        {k:'D', text:'can be accomplished only through the nose'},
+      ]},
+      {q:36, text:'In people paralysed on one side because of brain damage', options:[
+        {k:'A', text:'yawning may involve only one side of the face'},
+        {k:'B', text:'the yawning response indicates that recovery is likely'},
+        {k:'C', text:'movement in the paralysed arm is stimulated by yawning'},
+        {k:'D', text:'yawning can be used as an exercise to prevent muscle wasting'},
+      ]},
+      {q:37, text:'In the last paragraph, the writer concludes that', options:[
+        {k:'A', text:'yawning is a sign of boredom'},
+        {k:'B', text:'we yawn in spite of the development of our species'},
+        {k:'C', text:'yawning is a more passive activity than we imagine'},
+        {k:'D', text:'we are stimulated to yawn when our brain activity is low'},
+      ]},
+    ]
+  },
+  {
+    passage: 2, qs:[38,39,40],
+    type:'ynng',
+    title:'Questions 38–40',
+    desc:'Do the following statements agree with the claims of the writer? Write YES / NO / NOT GIVEN.',
+    items:[
+      {q:38, text:'Research students were initially reluctant to appreciate the value of Provine\'s studies.'},
+      {q:39, text:'When fetuses yawn and stretch, they are learning how to control movement.'},
+      {q:40, text:'According to Provine, referring to only one function is probably inadequate to explain why people yawn.'},
+    ]
+  }
+];
+
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let userAnswers = {};
+let currentPassage = 0;
+let submitted = false;
+let timerInterval;
+let secondsLeft = 3600;
+
+// ════════════════════════════════════════════
+//  TIMER
+// ════════════════════════════════════════════
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const m = String(Math.floor(secondsLeft/60)).padStart(2,'0');
+    const s = String(secondsLeft%60).padStart(2,'0');
+    const el = document.getElementById('timer');
+    el.textContent = `${m}:${s}`;
+    if (secondsLeft <= 300) el.classList.add('warning');
+    if (secondsLeft <= 0) { clearInterval(timerInterval); submitTest(); }
+  }, 1000);
+}
+
+// ════════════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════════════
+function switchPassage(idx) {
+  currentPassage = idx;
+  document.querySelectorAll('.nav-passage-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  renderPassage();
+  renderQuestions();
+  document.getElementById('passage-pane').scrollTop = 0;
+  document.getElementById('questions-pane').scrollTop = 0;
+}
+
+function renderPassage() {
+  const p = PASSAGES[currentPassage];
+  document.getElementById('passage-pane').innerHTML = `
+    <div class="passage-header">
+      <div class="passage-label">${p.label}</div>
+      <div class="passage-title">${p.title}</div>
+    </div>
+    <div class="passage-body">${p.body}</div>`;
+}
+
+function renderQuestions() {
+  const sections = Q_SECTIONS.filter(s => s.passage === currentPassage);
+  let html = '';
+  for (const sec of sections) {
+    html += buildSection(sec);
+  }
+  document.getElementById('questions-pane').innerHTML = html;
+  attachListeners();
+}
+
+function buildSection(sec) {
+  let inner = `<div class="q-instruction">${sec.desc}</div>`;
+  if (sec.type === 'classify') inner += buildClassify(sec);
+  else if (sec.type === 'flowchart') inner += buildFlowchart(sec);
+  else if (sec.type === 'tfng') inner += buildTFNG(sec, ['TRUE','FALSE','NOT GIVEN']);
+  else if (sec.type === 'ynng') inner += buildTFNG(sec, ['YES','NO','NOT GIVEN']);
+  else if (sec.type === 'heading') inner += buildHeading(sec);
+  else if (sec.type === 'researcher') inner += buildResearcher(sec);
+  else if (sec.type === 'summary') inner += buildSummaryText(sec);
+  else if (sec.type === 'wordbank') inner += buildWordbank(sec);
+  else if (sec.type === 'mcq') inner += buildMCQ(sec);
+
+  return `<div class="q-section">
+    <div class="q-section-header"><strong>${sec.title}</strong></div>
+    <div class="q-section-body">${inner}</div>
+  </div>`;
+}
+
+function buildClassify(sec) {
+  let opts = sec.options.map(o=>`<td>${o}</td>`).join('');
+  let html = `<table class="classify-table"><thead><tr>${opts}</tr></thead></table>`;
+  for (const item of sec.items) {
+    const val = userAnswers[item.q] || '';
+    const selectOpts = ['A','B','C','D'].map(k=>`<option value="${k}" ${val===k?'selected':''}>${k}</option>`).join('');
+    const note = submitted ? `<div class="correct-ans-note">✓ Correct: ${ANSWERS[item.q]}</div>` : '';
+    html += `<div class="question-item">
+      <div class="q-num">${item.q}</div>
+      <div class="q-body">
+        <div class="q-text">${item.text}</div>
+        <select class="ans-select" data-q="${item.q}"><option value="">Select…</option>${selectOpts}</select>
+        ${note}
+      </div></div>`;
+  }
+  return html;
+}
+
+function buildFlowchart(sec) {
+  let stepsHtml = '';
+  for (const step of sec.steps) {
+    const val = userAnswers[step.blank] || '';
+    const note = submitted ? `<div class="correct-ans-note">✓ Correct: ${ANSWERS[step.blank]}</div>` : '';
+    stepsHtml += `<div class="flow-step">
+      ${step.text} <span class="inline-blank">
+        <input class="ans-input" type="text" data-q="${step.blank}" value="${val}" placeholder="Q${step.blank}">
+      </span> ${step.after} ${note}
+    </div>
+    <div class="flow-arrow">↓</div>`;
+  }
+  return `<div class="flowchart">
+    <div class="flowchart-title">How ambergris is formed</div>
+    ${stepsHtml.replace(/<div class="flow-arrow">↓<\/div>$/, '')}
+  </div>`;
+}
+
+function buildTFNG(sec, opts) {
+  let html = '';
+  for (const item of sec.items) {
+    const val = userAnswers[item.q] || '';
+    const note = submitted ? `<div class="correct-ans-note">✓ Correct: ${ANSWERS[item.q]}</div>` : '';
+    const btns = opts.map(o=>`<button class="tfng-btn${val===o?' selected':''}" data-q="${item.q}" data-val="${o}">${o}</button>`).join('');
+    html += `<div class="question-item">
+      <div class="q-num">${item.q}</div>
+      <div class="q-body">
+        <div class="q-text">${item.text}</div>
+        <div class="tfng-options">${btns}</div>
+        ${note}
+      </div></div>`;
+  }
+  return html;
+}
+
+function buildHeading(sec) {
+  let listHtml = sec.headings.map(h=>`<li><span class="h-num">${h.n}</span>${h.text}</li>`).join('');
+  let html = `<div class="heading-list"><ul>${listHtml}</ul></div>`;
+  for (const item of sec.items) {
+    const val = userAnswers[item.q] || '';
+    const selectOpts = sec.headings.map(h=>`<option value="${h.n}" ${val===h.n?'selected':''}>${h.n}</option>`).join('');
+    const note = submitted ? `<div class="correct-ans-note">✓ Correct: ${ANSWERS[item.q]}</div>` : '';
+    html += `<div class="question-item">
+      <div class="q-num">${item.q}</div>
+      <div class="q-body">
+        <div class="q-text">${item.text}</div>
+        <select class="ans-select" data-q="${item.q}"><option value="">Select…</option>${selectOpts}</select>
+        ${note}
+      </div></div>`;
+  }
+  return html;
+}
+
+function buildResearcher(sec) {
+  let listHtml = sec.researchers.map(r=>`<li><span class="r-key">${r.k}</span>${r.name}</li>`).join('');
+  let html = `<div class="researcher-list"><ul>${listHtml}</ul></div>`;
+  for (const item of sec.items) {
+    const val = userAnswers[item.q] || '';
+    const selectOpts = sec.researchers.map(r=>`<option value="${r.k}" ${val===r.k?'selected':''}>${r.k}</option>`).join('');
+    const note = submitted ? `<div class="correct-ans-note">✓ Correct: ${ANSWERS[item.q]}</div>` : '';
+    html += `<div class="question-item">
+      <div class="q-num">${item.q}</div>
+      <div class="q-body">
+        <div class="q-text">${item.text}</div>
+        <select class="ans-select" data-q="${item.q}"><option value="">Select…</option>${selectOpts}</select>
+        ${note}
+      </div></div>`;
+  }
+  return html;
+}
+
+function buildSummaryText(sec) {
+  let inner = '';
+  for (const chunk of sec.chunks) {
+    if (chunk.text) { inner += chunk.text; }
+    else {
+      const val = userAnswers[chunk.blank] || '';
+      inner += `<input class="ans-input" type="text" data-q="${chunk.blank}" value="${val}" placeholder="Q${chunk.blank}" style="width:130px">`;
+    }
+  }
+  let notesHtml = '';
+  for (const chunk of sec.chunks) {
+    if (chunk.blank && submitted) {
+      notesHtml += `<div class="correct-ans-note" style="display:block">Q${chunk.blank} ✓ Correct: ${ANSWERS[chunk.blank]}</div>`;
+    }
+  }
+  return `<div class="summary-box">${inner}</div>${notesHtml}`;
+}
+
+function buildWordbank(sec) {
+  let wbHtml = sec.wordbank.map(w=>`<span style="margin-right:14px"><strong style="color:var(--accent)">${w.k}</strong> ${w.text}</span>`).join('');
+  let inner = '';
+  for (const chunk of sec.chunks) {
+    if (chunk.text) { inner += chunk.text; }
+    else {
+      const val = userAnswers[chunk.blank] || '';
+      const selectOpts = sec.wordbank.map(w=>`<option value="${w.k}" ${val===w.k?'selected':''}>${w.k} – ${w.text}</option>`).join('');
+      inner += `<select class="ans-select" data-q="${chunk.blank}" style="min-width:160px"><option value="">Select…</option>${selectOpts}</select>`;
+    }
+  }
+  let notesHtml = '';
+  for (const chunk of sec.chunks) {
+    if (chunk.blank && submitted) {
+      notesHtml += `<div class="correct-ans-note" style="display:block">Q${chunk.blank} ✓ Correct: ${ANSWERS[chunk.blank]}</div>`;
+    }
+  }
+  return `<div class="q-instruction" style="font-style:normal;font-size:12px;line-height:2">${wbHtml}</div>
+    <div class="summary-box">${inner}</div>${notesHtml}`;
+}
+
+function buildMCQ(sec) {
+  let html = '';
+  for (const item of sec.items) {
+    const val = userAnswers[item.q] || '';
+    const note = submitted ? `<div class="correct-ans-note">✓ Correct: ${ANSWERS[item.q]}</div>` : '';
+    const opts = item.options.map(o=>`
+      <label class="option-label${submitted && val===o.k && val===ANSWERS[item.q]?' correct-choice':''}${submitted && val===o.k && val!==ANSWERS[item.q]?' wrong-choice':''}">
+        <input type="radio" name="q${item.q}" value="${o.k}" data-q="${item.q}" ${val===o.k?'checked':''}>
+        <span class="option-letter">${o.k}</span> ${o.text}
+      </label>`).join('');
+    html += `<div class="question-item">
+      <div class="q-num">${item.q}</div>
+      <div class="q-body">
+        <div class="q-text">${item.text}</div>
+        <div class="options">${opts}</div>
+        ${note}
+      </div></div>`;
+  }
+  return html;
+}
+
+// ════════════════════════════════════════════
+//  LISTENERS
+// ════════════════════════════════════════════
+function attachListeners() {
+  // selects
+  document.querySelectorAll('.ans-select').forEach(el => {
+    el.addEventListener('change', e => {
+      const q = +e.target.dataset.q;
+      userAnswers[q] = e.target.value;
+      updateNav(); updateCount();
+      if (submitted) applySelectStyle(el, q);
+    });
+  });
+  // text inputs
+  document.querySelectorAll('.ans-input').forEach(el => {
+    el.addEventListener('input', e => {
+      const q = +e.target.dataset.q;
+      userAnswers[q] = e.target.value.trim();
+      updateNav(); updateCount();
+    });
+  });
+  // TFNG buttons
+  document.querySelectorAll('.tfng-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      if (submitted) return;
+      const q = +btn.dataset.q; const val = btn.dataset.val;
+      userAnswers[q] = val;
+      // update siblings
+      document.querySelectorAll(`.tfng-btn[data-q="${q}"]`).forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      updateNav(); updateCount();
+    });
+  });
+  // MCQ radios
+  document.querySelectorAll('input[type=radio]').forEach(el => {
+    el.addEventListener('change', e => {
+      const q = +e.target.dataset.q;
+      userAnswers[q] = e.target.value;
+      updateNav(); updateCount();
+    });
+  });
+}
+
+function applySelectStyle(el, q) {
+  const correct = normalize(ANSWERS[q]);
+  const user = normalize(el.value);
+  el.classList.remove('correct','wrong');
+  if (!user) return;
+  el.classList.add(user===correct ? 'correct' : 'wrong');
+}
+
+// ════════════════════════════════════════════
+//  NAV DOTS
+// ════════════════════════════════════════════
+function buildGrids() {
+  const ranges = [[1,13],[14,26],[27,40]];
+  const ids = ['grid-p1','grid-p2','grid-p3'];
+  ids.forEach((id, pi) => {
+    const grid = document.getElementById(id);
+    grid.innerHTML = '';
+    for (let q = ranges[pi][0]; q <= ranges[pi][1]; q++) {
+      const dot = document.createElement('div');
+      dot.className = 'q-dot';
+      dot.id = `dot-${q}`;
+      dot.textContent = q;
+      dot.onclick = () => {
+        const pIdx = pi;
+        if (currentPassage !== pIdx) switchPassage(pIdx);
+        setTimeout(() => scrollToQ(q), 100);
+      };
+      grid.appendChild(dot);
+    }
+  });
+}
+
+function updateNav() {
+  for (let q = 1; q <= 40; q++) {
+    const dot = document.getElementById(`dot-${q}`);
+    if (dot) dot.classList.toggle('answered', !!(userAnswers[q]));
+  }
+}
+
+function scrollToQ(q) {
+  const el = document.querySelector(`[data-q="${q}"]`);
+  if (el) el.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function updateCount() {
+  const n = Object.values(userAnswers).filter(v=>v).length;
+  document.getElementById('answered-count').textContent = n;
+}
+
+// ════════════════════════════════════════════
+//  SUBMIT & RESULTS
+// ════════════════════════════════════════════
+function normalize(s) {
+  return (s||'').toLowerCase().trim().replace(/\s+/g,' ');
+}
+
+function submitTest() {
+  if (submitted) return;
+  const answered = Object.values(userAnswers).filter(v=>v).length;
+  if (answered < 40 && !confirm(`You have answered ${answered}/40 questions. Submit anyway?`)) return;
+
+  clearInterval(timerInterval);
+  submitted = true;
+  document.body.classList.add('submitted');
+
+  let correct=0, wrong=0, empty=0;
+  const breakdown = {p1:[], p2:[], p3:[]};
+
+  for (let q=1; q<=40; q++) {
+    const ua = normalize(userAnswers[q]);
+    const ca = normalize(ANSWERS[q]);
+    let status;
+    if (!ua) { empty++; status='empty'; }
+    else if (ua===ca) { correct++; status='correct'; }
+    else { wrong++; status='wrong'; }
+
+    const pKey = q<=13 ? 'p1' : q<=26 ? 'p2' : 'p3';
+    breakdown[pKey].push({q, ua: userAnswers[q]||'—', ca: ANSWERS[q], status});
+  }
+
+  const band = scoreToBand(correct);
+  document.getElementById('r-correct').textContent = correct;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-band').textContent = band;
+  const elapsed = 3600 - secondsLeft;
+  const mm = Math.floor(elapsed/60), ss = elapsed%60;
+  document.getElementById('results-subtitle').textContent =
+    `Time used: ${mm}m ${ss}s · ${empty} unanswered`;
+
+  // breakdown html
+  let bHtml = '';
+  const pLabels = ['Passage 1 (Q1–13)','Passage 2 (Q14–26)','Passage 3 (Q27–40)'];
+  ['p1','p2','p3'].forEach((pk,i) => {
+    bHtml += `<div class="result-section"><div class="result-section-title">${pLabels[i]}</div>`;
+    for (const r of breakdown[pk]) {
+      const icon = r.status==='correct' ? '✓' : r.status==='empty' ? '○' : '✗';
+      const cls = r.status==='correct' ? 'tag-correct' : r.status==='empty' ? 'tag-empty' : 'tag-wrong';
+      bHtml += `<div class="result-item">
+        <span class="ri-num">${r.q}</span>
+        <span class="ri-your">Your: <strong>${r.ua}</strong></span>
+        <span class="ri-correct ${r.status!=='correct'?'tag-wrong':'tag-correct'}">Answer: ${r.ca}</span>
+        <span class="ri-icon ${cls}">${icon}</span>
+      </div>`;
+    }
+    bHtml += '</div>';
+  });
+  document.getElementById('results-breakdown').innerHTML = bHtml;
+
+  // show overlay
+  document.getElementById('results-overlay').classList.add('show');
+
+  // re-render current passage questions with highlighting
+  renderQuestions();
+  // apply select styles
+  document.querySelectorAll('.ans-select').forEach(el => {
+    if (el.dataset.q) applySelectStyle(el, +el.dataset.q);
+  });
+  document.querySelectorAll('.ans-input').forEach(el => {
+    if (!el.dataset.q) return;
+    const q = +el.dataset.q;
+    const correct = normalize(ANSWERS[q]);
+    const user = normalize(el.value);
+    el.classList.remove('correct','wrong');
+    if (user) el.classList.add(user===correct ? 'correct' : 'wrong');
+  });
+  // tfng
+  document.querySelectorAll('.tfng-btn.selected').forEach(btn => {
+    const q = +btn.dataset.q;
+    const ca = normalize(ANSWERS[q]);
+    const ua = normalize(btn.dataset.val);
+    btn.classList.add(ua===ca ? 'correct' : 'wrong');
+  });
+}
+
+function scoreToBand(n) {
+  if (n>=39) return 9.0;
+  if (n>=37) return 8.5;
+  if (n>=35) return 8.0;
+  if (n>=33) return 7.5;
+  if (n>=30) return 7.0;
+  if (n>=27) return 6.5;
+  if (n>=23) return 6.0;
+  if (n>=19) return 5.5;
+  if (n>=15) return 5.0;
+  if (n>=13) return 4.5;
+  return 4.0;
+}
+
+function closeResults() {
+  document.getElementById('results-overlay').classList.remove('show');
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+buildGrids();
+switchPassage(0);
+startTimer();
+</script>
+</body>
+</html>
